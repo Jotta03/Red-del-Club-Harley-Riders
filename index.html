@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Red del Club - Harley Riders</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            harley: {
+              orange: '#FF6600',
+              orangeLight: '#FF8533',
+              orangeDark: '#CC5200',
+              bg: '#0B0C0E',
+              panel: '#14161A',
+              card: '#1B1E24',
+              border: '#2A2E37',
+              steel: '#94A3B8'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos base y scrollbar metálico oscuro */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0B0C0E;
+      color: #F1F5F9;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #14161A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2E3440;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #FF6600;
+    }
+
+    /* Fondo sutil de rejilla técnica en el área del grafo */
+    .graph-bg {
+      background-color: #0B0C0E;
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(255, 102, 0, 0.06) 0%, rgba(11, 12, 14, 0) 60%),
+        radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Transiciones suaves para paneles deslizantes */
+    .panel-transition {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- ==================== CABECERA SUPERIOR ==================== -->
+  <header class="h-14 shrink-0 bg-harley-panel border-b border-harley-border px-3 sm:px-5 flex items-center justify-between z-30 shadow-lg">
+    <div class="flex items-center gap-3">
+      <!-- Botón menú filtros en móvil -->
+      <button id="btnToggleLeftPanel" class="lg:hidden p-2 rounded-lg bg-harley-card border border-harley-border text-slate-200 hover:border-harley-orange transition" aria-label="Abrir filtros">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18M6 12h12M10 20h4" />
+        </svg>
+      </button>
+
+      <!-- Escudo SVG estilo Harley -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-harley-orange to-harley-orangeDark flex items-center justify-center shadow-[0_0_15px_rgba(255,102,0,0.4)] border border-orange-400/30">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L4 6v5c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V6l-8-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11h8M12 8v6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-white leading-tight">
+            Red del Club <span class="text-harley-orange">Harley Riders</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Mapa neuronal de afinidades y garaje del club</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contadores en vivo y botón rápido Añadir -->
+    <div class="flex items-center gap-2 sm:gap-4">
+      <div class="hidden md:flex items-center gap-3 text-xs bg-harley-card border border-harley-border px-3 py-1.5 rounded-lg">
+        <span class="flex items-center gap-1.5 text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-harley-orange animate-pulse"></span>
+          <strong id="headerNodesCount" class="text-white">14</strong> socios
+        </span>
+        <span class="text-harley-border">|</span>
+        <span class="flex items-center gap-1.5 text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <strong id="headerEdgesCount" class="text-white">0</strong> conexiones
+        </span>
+      </div>
+
+      <button id="btnOpenAddModalTop" class="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-harley-orange hover:bg-harley-orangeLight text-white font-semibold text-xs sm:text-sm shadow-[0_0_15px_rgba(255,102,0,0.3)] transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="hidden sm:inline">Añadir Socio</span>
+        <span class="sm:hidden">Nuevo</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENEDOR PRINCIPAL ==================== -->
+  <div class="flex-1 flex relative overflow-hidden">
+
+    <!-- Fondo semitransparente para drawers en móvil -->
+    <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- ==================== PANEL IZQUIERDO: FILTROS ==================== -->
+    <aside id="leftPanel" class="panel-transition fixed lg:static inset-y-0 left-0 z-40 w-80 max-w-[85vw] bg-harley-panel border-r border-harley-border flex flex-col h-full -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+      <!-- Cabecera móvil del panel -->
+      <div class="flex items-center justify-between px-4 py-3 border-b border-harley-border lg:hidden">
+        <span class="text-xs font-bold uppercase tracking-wider text-harley-orange">Filtros y Búsqueda</span>
+        <button id="btnCloseLeftPanel" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-harley-card">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Contenido desplazable de filtros -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+        <!-- Buscador -->
+        <div>
+          <label for="searchInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Buscar socio o moto</label>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="searchInput" type="text" placeholder="Nombre, apodo, modelo, ciudad..." class="w-full bg-harley-card border border-harley-border rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-harley-orange transition" />
+          </div>
+        </div>
+
+        <!-- Contador móvil/panel -->
+        <div class="flex items-center justify-between bg-harley-card/80 border border-harley-border rounded-lg px-3 py-2 text-xs">
+          <span class="text-slate-400">Visibles: <strong id="panelNodesCount" class="text-white">14</strong></span>
+          <span class="text-slate-400">Conexiones: <strong id="panelEdgesCount" class="text-harley-orange">0</strong></span>
+        </div>
+
+        <!-- Filtro Familia de Harley -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Familia de Harley</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-harley-orange" title="Conexiones naranjas"></span>
+          </div>
+          <div id="familyChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Filtro Aficiones -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Aficiones</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400" title="Conexiones plateadas"></span>
+          </div>
+          <div id="hobbyChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Filtro Rango de Edad -->
+        <div>
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Rango de Edad</span>
+          <div id="ageButtons" class="grid grid-cols-4 gap-1.5">
+            <button data-age="all" class="age-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition bg-harley-orange text-white border-harley-orange">Todos</button>
+            <button data-age="under35" class="age-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition bg-harley-card text-slate-300 border-harley-border hover:border-slate-500">&lt; 35</button>
+            <button data-age="35to50" class="age-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition bg-harley-card text-slate-300 border-harley-border hover:border-slate-500">35-50</button>
+            <button data-age="over50" class="age-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition bg-harley-card text-slate-300 border-harley-border hover:border-slate-500">&gt; 50</button>
+          </div>
+        </div>
+
+        <!-- Leyenda de conexiones -->
+        <div class="bg-harley-card/60 border border-harley-border rounded-xl p-3 space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Leyenda de la Red</p>
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span class="w-6 h-0.5 bg-harley-orange shadow-[0_0_6px_#FF6600] rounded-full"></span>
+            <span>Misma familia de Harley</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span class="w-6 h-0.5 bg-slate-400 rounded-full"></span>
+            <span>Aficiones compartidas (grosor = nº)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie del panel izquierdo -->
+      <div class="p-4 border-t border-harley-border space-y-2 bg-harley-panel">
+        <button id="btnClearFilters" class="w-full py-2 px-3 rounded-lg bg-harley-card hover:bg-slate-800 border border-harley-border text-slate-300 hover:text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Limpiar filtros
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== ÁREA CENTRAL: GRAFO INTERACTIVO ==================== -->
+    <main class="flex-1 relative graph-bg overflow-hidden">
+      <!-- Lienzo HTML5 -->
+      <canvas id="networkCanvas"></canvas>
+
+      <!-- Selector de Modo de Conexión (Flotante superior centro) -->
+      <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center bg-harley-panel/90 backdrop-blur-md border border-harley-border rounded-xl p-1 shadow-xl">
+        <button data-mode="all" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-harley-orange text-white shadow">Todo</button>
+        <button data-mode="bike" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Solo por Moto</button>
+        <button data-mode="hobby" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Solo por Aficiones</button>
+      </div>
+
+      <!-- Controles de Zoom y Centrado (Flotante inferior izquierda) -->
+      <div class="absolute bottom-4 left-4 z-20 flex flex-col gap-1.5 bg-harley-panel/90 backdrop-blur-md border border-harley-border rounded-xl p-1.5 shadow-xl">
+        <button id="btnZoomIn" class="w-9 h-9 rounded-lg bg-harley-card hover:bg-slate-800 text-slate-200 hover:text-harley-orange flex items-center justify-center transition" title="Acercar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" /></svg>
+        </button>
+        <button id="btnZoomOut" class="w-9 h-9 rounded-lg bg-harley-card hover:bg-slate-800 text-slate-200 hover:text-harley-orange flex items-center justify-center transition" title="Alejar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg>
+        </button>
+        <button id="btnCenterGraph" class="w-9 h-9 rounded-lg bg-harley-card hover:bg-slate-800 text-slate-200 hover:text-harley-orange flex items-center justify-center transition" title="Centrar vista">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M12 9a3 3 0 100 6 3 3 0 000-6z" /></svg>
+        </button>
+      </div>
+
+      <!-- Ayuda rápida flotante (Inferior derecha) -->
+      <div class="hidden sm:flex absolute bottom-4 right-4 z-10 items-center gap-2 bg-harley-panel/80 backdrop-blur-md border border-harley-border rounded-lg px-3 py-1.5 text-[11px] text-slate-400 pointer-events-none">
+        <span>🖱️ Arrastra nodos o fondo</span>
+        <span>•</span>
+        <span>🔍 Rueda para zoom</span>
+        <span>•</span>
+        <span>👆 Clic para ver ficha</span>
+      </div>
+
+      <!-- Mensaje cuando no hay resultados -->
+      <div id="emptyState" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+        <div class="bg-harley-panel/95 border border-harley-border rounded-2xl p-6 text-center max-w-xs shadow-2xl pointer-events-auto">
+          <div class="w-12 h-12 rounded-full bg-harley-card border border-harley-border flex items-center justify-center mx-auto mb-3 text-harley-orange">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <h3 class="text-sm font-bold text-white mb-1">Sin socios visibles</h3>
+          <p class="text-xs text-slate-400 mb-3">Ningún miembro coincide con los filtros actuales.</p>
+          <button id="btnEmptyReset" class="px-4 py-1.5 rounded-lg bg-harley-orange hover:bg-harley-orangeLight text-white text-xs font-semibold transition">Mostrar todos</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== PANEL DERECHO: FICHA DEL SOCIO ==================== -->
+    <aside id="rightPanel" class="panel-transition fixed inset-y-0 right-0 z-40 w-96 max-w-[92vw] bg-harley-panel border-l border-harley-border flex flex-col h-full translate-x-full shadow-2xl">
+      <!-- Cabecera ficha -->
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-harley-border bg-harley-panel">
+        <span class="text-xs font-bold uppercase tracking-wider text-harley-orange flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-harley-orange"></span>
+          Ficha del Socio
+        </span>
+        <button id="btnCloseRightPanel" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-harley-card transition" aria-label="Cerrar ficha">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Contenido dinámico de la ficha -->
+      <div id="memberDetailContent" class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- Se rellena dinámicamente mediante JavaScript -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL: AÑADIR NUEVO SOCIO ==================== -->
+  <div id="addMemberModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-harley-panel border border-harley-border rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-harley-border">
+        <div>
+          <h2 class="text-base font-bold text-white">Alta de Nuevo Socio</h2>
+          <p class="text-xs text-slate-400">Se conectará automáticamente a la red neuronal del club</p>
+        </div>
+        <button id="btnCloseModal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-harley-card">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="addMemberForm" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre completo *</label>
+            <input name="name" required type="text" placeholder="Ej. Javier Morales" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Apodo motero *</label>
+            <input name="nickname" required type="text" placeholder="Ej. Trueno" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Edad *</label>
+            <input name="age" required type="number" min="18" max="90" value="38" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Ciudad *</label>
+            <input name="city" required type="text" placeholder="Ej. Salamanca" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Familia Harley *</label>
+            <select name="family" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange">
+              <option value="Sportster">Sportster</option>
+              <option value="Softail">Softail</option>
+              <option value="Touring">Touring</option>
+              <option value="Dyna">Dyna</option>
+              <option value="Pan America">Pan America</option>
+            </select>
+          </div>
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Modelo exacto *</label>
+            <input name="model" required type="text" placeholder="Ej. Iron 883" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange" />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Año moto *</label>
+            <input name="year" required type="number" min="1950" max="2026" value="2022" class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">Aficiones (elige al menos una)</label>
+          <div id="modalHobbySelector" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Bio motera</label>
+          <textarea name="bio" rows="2" placeholder="Cuéntanos tu ruta favorita o estilo sobre el asfalto..." class="w-full bg-harley-card border border-harley-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-harley-orange resize-none"></textarea>
+        </div>
+
+        <div id="formError" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg px-3 py-2"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-harley-border">
+          <button type="button" id="btnCancelModal" class="px-4 py-2 rounded-lg bg-harley-card hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-harley-orange hover:bg-harley-orangeLight text-white text-xs font-bold shadow-[0_0_12px_rgba(255,102,0,0.4)] transition">Integrar en la Red</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-harley-panel border border-harley-orange text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-harley-orange"></span>
+    <span id="toastMessage">Socio añadido a la red</span>
+  </div>
+
+  <!-- ==================== LÓGICA DE LA APLICACIÓN ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. CATÁLOGO Y DATOS DE EJEMPLO (14 SOCIOS ESPAÑOLES)
+     * =========================================================================
+     */
+    const FAMILIES = ['Sportster', 'Softail', 'Touring', 'Dyna', 'Pan America'];
+    const HOBBIES = [
+      'Rutas largas',
+      'Mecánica',
+      'Rock & Blues',
+      'Gastronomía',
+      'Fotografía',
+      'Acampada',
+      'Customización'
+    ];
+
+    // Colores sutiles por familia para el borde interior del nodo
+    const FAMILY_COLORS = {
+      'Sportster': '#FF6600',
+      'Softail': '#F59E0B',
+      'Touring': '#EF4444',
+      'Dyna': '#38BDF8',
+      'Pan America': '#10B981'
+    };
+
+    const INITIAL_MEMBERS = [
+      {
+        id: 1,
+        name: 'Carlos Mendoza',
+        nickname: 'El Hierro',
+        age: 54,
+        city: 'Madrid',
+        model: 'Street Glide Special',
+        family: 'Touring',
+        year: 2021,
+        hobbies: ['Rutas largas', 'Rock & Blues', 'Gastronomía'],
+        bio: 'Veterano de la N-VI. Si hay buena carretera secundaria, blues en el intercomunicador y un buen chuletón al final, cuenta conmigo.'
+      },
+      {
+        id: 2,
+        name: 'Elena Navarro',
+        nickname: 'Valkiria',
+        age: 33,
+        city: 'Barcelona',
+        model: 'Iron 883',
+        family: 'Sportster',
+        year: 2019,
+        hobbies: ['Fotografía', 'Customización', 'Rock & Blues'],
+        bio: 'Enamorada del estilo oscuro y minimalista. Siempre llevo la cámara en la alforja para cazar atardeceres entre curvas.'
+      },
+      {
+        id: 3,
+        name: 'Iker Etxebarria',
+        nickname: 'Bujía',
+        age: 46,
+        city: 'Bilbao',
+        model: 'Fat Boy 114',
+        family: 'Softail',
+        year: 2022,
+        hobbies: ['Mecánica', 'Customización', 'Gastronomía'],
+        bio: 'Mi garaje es mi santuario. No hay tornillo que se me resista ni ruta por la costa cantábrica que me pierda.'
+      },
+      {
+        id: 4,
+        name: 'Lucía Serrano',
+        nickname: 'Nómada',
+        age: 39,
+        city: 'Zaragoza',
+        model: 'Pan America 1250 Special',
+        family: 'Pan America',
+        year: 2023,
+        hobbies: ['Rutas largas', 'Acampada', 'Fotografía'],
+        bio: 'Donde termina el asfalto empieza mi diversión. Pirineos, Monegros y dormir bajo las estrellas junto a la moto.'
+      },
+      {
+        id: 5,
+        name: 'Antonio Ruiz',
+        nickname: 'Sheriff',
+        age: 59,
+        city: 'Sevilla',
+        model: 'Road King Classic',
+        family: 'Touring',
+        year: 2018,
+        hobbies: ['Rutas largas', 'Gastronomía', 'Rock & Blues'],
+        bio: 'Más de 180.000 km a lomos de un V-Twin. Organizador oficial de paradas técnicas para desayunar mollete con jamón.'
+      },
+      {
+        id: 6,
+        name: 'Marcos Delgado',
+        nickname: 'Pistón',
+        age: 29,
+        city: 'Valencia',
+        model: 'Forty-Eight',
+        family: 'Sportster',
+        year: 2020,
+        hobbies: ['Mecánica', 'Customización', 'Rock & Blues'],
+        bio: 'Depósito peanut, manillar bajo y sonido ronco. Me paso los domingos soldando piezas y escuchando a Stevie Ray Vaughan.'
+      },
+      {
+        id: 7,
+        name: 'Sofía Castro',
+        nickname: 'Tormenta',
+        age: 42,
+        city: 'A Coruña',
+        model: 'Low Rider S',
+        family: 'Softail',
+        year: 2023,
+        hobbies: ['Rutas largas', 'Mecánica', 'Fotografía'],
+        bio: 'La lluvia gallega nunca me ha parado. Par motor brutal y curvas rápidas por la Costa da Morte.'
+      },
+      {
+        id: 8,
+        name: 'Diego Morales',
+        nickname: 'Lobo',
+        age: 48,
+        city: 'Málaga',
+        model: 'Street Bob',
+        family: 'Dyna',
+        year: 2016,
+        hobbies: ['Acampada', 'Rock & Blues', 'Customización'],
+        bio: 'Fiel a la vieja escuela Dyna. Me encanta perderme por la Serranía de Ronda con tienda de campaña y guitarra.'
+      },
+      {
+        id: 9,
+        name: 'Raquel Jiménez',
+        nickname: 'Chispa',
+        age: 31,
+        city: 'Madrid',
+        model: 'Sportster S',
+        family: 'Sportster',
+        year: 2024,
+        hobbies: ['Fotografía', 'Gastronomía', 'Rutas largas'],
+        bio: 'Nueva generación Harley con nervio. Siempre buscando puertos de montaña nuevos y bares moteros con historia.'
+      },
+      {
+        id: 10,
+        name: 'Fernando Ortega',
+        nickname: 'Cromado',
+        age: 61,
+        city: 'Valladolid',
+        model: 'Heritage Classic 114',
+        family: 'Softail',
+        year: 2020,
+        hobbies: ['Rutas largas', 'Gastronomía'],
+        bio: 'Amante de las líneas clásicas, el cuero con flecos y las rutas tranquilas por Castilla disfrutando del paisaje.'
+      },
+      {
+        id: 11,
+        name: 'Adrián Vargas',
+        nickname: 'Cuervo',
+        age: 36,
+        city: 'Murcia',
+        model: 'Wide Glide',
+        family: 'Dyna',
+        year: 2015,
+        hobbies: ['Mecánica', 'Customización', 'Acampada'],
+        bio: 'Horquilla lanzada y escapes abiertos. Si alguien se queda tirado en ruta, llevo medio taller en las alforjas.'
+      },
+      {
+        id: 12,
+        name: 'Patricia León',
+        nickname: 'Brújula',
+        age: 44,
+        city: 'Oviedo',
+        model: 'Pan America 1250',
+        family: 'Pan America',
+        year: 2022,
+        hobbies: ['Rutas largas', 'Acampada', 'Fotografía', 'Gastronomía'],
+        bio: 'Picos de Europa es mi patio de recreo. Combino pistas de tierra con buenas fabadas para reponer fuerzas.'
+      },
+      {
+        id: 13,
+        name: 'Roberto Gil',
+        nickname: 'Trueno',
+        age: 52,
+        city: 'Alicante',
+        model: 'Ultra Limited',
+        family: 'Touring',
+        year: 2022,
+        hobbies: ['Rutas largas', 'Gastronomía', 'Rock & Blues'],
+        bio: 'Viajar cómodo con mi pareja por toda Europa es mi pasión. El club es nuestra segunda familia.'
+      },
+      {
+        id: 14,
+        name: 'Hugo Santos',
+        nickname: 'Acero',
+        age: 27,
+        city: 'Granada',
+        model: 'Breakout 117',
+        family: 'Softail',
+        year: 2024,
+        hobbies: ['Customización', 'Fotografía', 'Mecánica'],
+        bio: 'Neumático trasero de 240mm y postura agresiva. Me apasiona el diseño custom y las sesiones nocturnas de fotos.'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. ESTADO GLOBAL DE LA APLICACIÓN
+     * =========================================================================
+     */
+    const state = {
+      members: INITIAL_MEMBERS.map(m => ({ ...m })),
+      nextId: INITIAL_MEMBERS.length + 1,
+      filters: {
+        search: '',
+        families: new Set(),
+        hobbies: new Set(),
+        ageRange: 'all' // 'all', 'under35', '35to50', 'over50'
+      },
+      connectionMode: 'all', // 'all', 'bike', 'hobby'
+      selectedId: null,
+      hoveredId: null,
+      // Estado físico y de cámara del grafo
+      nodes: [],
+      edges: [],
+      camera: {
+        x: 0,
+        y: 0,
+        zoom: 1,
+        targetX: 0,
+        targetY: 0,
+        targetZoom: 1
+      },
+      draggingNode: null,
+      isPanning: false,
+      pointerDownPos: { x: 0, y: 0 },
+      lastPointerPos: { x: 0, y: 0 },
+      movedDuringPointer: false
+    };
+
+    /**
+     * =========================================================================
+     * 3. REFERENCIAS AL DOM
+     * =========================================================================
+     */
+    const canvas = document.getElementById('networkCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const searchInput = document.getElementById('searchInput');
+    const familyChipsEl = document.getElementById('familyChips');
+    const hobbyChipsEl = document.getElementById('hobbyChips');
+    const ageButtons = document.querySelectorAll('.age-btn');
+    const modeButtons = document.querySelectorAll('.mode-btn');
+
+    const headerNodesCount = document.getElementById('headerNodesCount');
+    const headerEdgesCount = document.getElementById('headerEdgesCount');
+    const panelNodesCount = document.getElementById('panelNodesCount');
+    const panelEdgesCount = document.getElementById('panelEdgesCount');
+    const emptyState = document.getElementById('emptyState');
+
+    const leftPanel = document.getElementById('leftPanel');
+    const rightPanel = document.getElementById('rightPanel');
+    const mobileBackdrop = document.getElementById('mobileBackdrop');
+    const memberDetailContent = document.getElementById('memberDetailContent');
+
+    const addMemberModal = document.getElementById('addMemberModal');
+    const addMemberForm = document.getElementById('addMemberForm');
+    const modalHobbySelector = document.getElementById('modalHobbySelector');
+    const formError = document.getElementById('formError');
+
+    const toastEl = document.getElementById('toast');
+    const toastMessageEl = document.getElementById('toastMessage');
+
+    /**
+     * =========================================================================
+     * 4. INICIALIZACIÓN Y GESTIÓN DE NODOS / ARISTAS
+     * =========================================================================
+     */
+    function getInitials(name) {
+      return name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join('');
+    }
+
+    function matchesFilters(member) {
+      const q = state.filters.search.trim().toLowerCase();
+      if (q) {
+        const haystack = `${member.name} ${member.nickname} ${member.model} ${member.family} ${member.city}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+
+      if (state.filters.families.size > 0 && !state.filters.families.has(member.family)) {
+        return false;
+      }
+
+      if (state.filters.hobbies.size > 0) {
+        const hasAny = member.hobbies.some(h => state.filters.hobbies.has(h));
+        if (!hasAny) return false;
+      }
+
+      if (state.filters.ageRange === 'under35' && member.age >= 35) return false;
+      if (state.filters.ageRange === '35to50' && (member.age < 35 || member.age > 50)) return false;
+      if (state.filters.ageRange === 'over50' && member.age <= 50) return false;
+
+      return true;
+    }
+
+    /**
+     * Reconstruye la lista de nodos visibles conservando sus posiciones físicas
+     * y calcula todas las aristas según el modo de conexión activo.
+     */
+    function rebuildGraph() {
+      const prevMap = new Map(state.nodes.map(n => [n.id, n]));
+      const visibleMembers = state.members.filter(matchesFilters);
+
+      const angleStep = (Math.PI * 2) / Math.max(visibleMembers.length, 1);
+      const radius = Math.min(canvas.clientWidth, canvas.clientHeight) * 0.28 || 180;
+
+      state.nodes = visibleMembers.map((member, i) => {
+        const prev = prevMap.get(member.id);
+        if (prev) {
+          prev.member = member;
+          return prev;
+        }
+        return {
+          id: member.id,
+          member,
+          x: Math.cos(i * angleStep) * radius + (Math.random() - 0.5) * 40,
+          y: Math.sin(i * angleStep) * radius + (Math.random() - 0.5) * 40,
+          vx: 0,
+          vy: 0,
+          radius: 24
+        };
+      });
+
+      // Calcular aristas entre nodos visibles
+      const edges = [];
+      for (let i = 0; i < state.nodes.length; i++) {
+        for (let j = i + 1; j < state.nodes.length; j++) {
+          const a = state.nodes[i];
+          const b = state.nodes[j];
+          const sameFamily = a.member.family === b.member.family;
+          const sharedHobbies = a.member.hobbies.filter(h => b.member.hobbies.includes(h));
+
+          const includeBike = (state.connectionMode === 'all' || state.connectionMode === 'bike') && sameFamily;
+          const includeHobby = (state.connectionMode === 'all' || state.connectionMode === 'hobby') && sharedHobbies.length > 0;
+
+          if (includeBike || includeHobby) {
+            edges.push({
+              source: a,
+              target: b,
+              sameFamily: includeBike,
+              sharedHobbies: includeHobby ? sharedHobbies : [],
+              // Prioridad visual: si comparte moto en modo 'all' o 'bike' se dibuja naranja
+              type: includeBike ? 'bike' : 'hobby',
+              strength: (includeBike ? 1.5 : 0) + (includeHobby ? sharedHobbies.length * 0.7 : 0)
+            });
+          }
+        }
+      }
+
+      state.edges = edges;
+
+      // Si el socio seleccionado ya no está visible, cerrar ficha
+      if (state.selectedId && !state.nodes.some(n => n.id === state.selectedId)) {
+        closeRightPanel();
+      }
+
+      // Actualizar contadores y estado vacío
+      headerNodesCount.textContent = state.nodes.length;
+      headerEdgesCount.textContent = state.edges.length;
+      panelNodesCount.textContent = state.nodes.length;
+      panelEdgesCount.textContent = state.edges.length;
+
+      if (state.nodes.length === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. SIMULACIÓN FÍSICA DE FUERZAS (FORCE-DIRECTED GRAPH)
+     * =========================================================================
+     */
+    function stepPhysics() {
+      const nodes = state.nodes;
+      const edges = state.edges;
+      const n = nodes.length;
+      if (n === 0) return;
+
+      const repulsion = 6800;
+      const springLength = 155;
+      const springK = 0.008;
+      const centerGravity = 0.004;
+      const damping = 0.86;
+
+      // 1. Repulsión entre todos los pares de nodos
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const a = nodes[i];
+          const b = nodes[j];
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let distSq = dx * dx + dy * dy;
+          if (distSq < 1) {
+            dx = (Math.random() - 0.5) * 2;
+            dy = (Math.random() - 0.5) * 2;
+            distSq = 1;
+          }
+          const dist = Math.sqrt(distSq);
+          const force = repulsion / (distSq + 400);
+          const fx = (dx / dist) * force;
+          const fy = (dy / dist) * force;
+
+          a.vx -= fx;
+          a.vy -= fy;
+          b.vx += fx;
+          b.vy += fy;
+        }
+      }
+
+      // 2. Atracción de resortes en las aristas
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i];
+        const dx = e.target.x - e.source.x;
+        const dy = e.target.y - e.source.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const desired = e.sameFamily ? springLength * 0.88 : springLength;
+        const force = (dist - desired) * springK * (0.7 + e.strength * 0.2);
+        const fx = (dx / dist) * force;
+        const fy = (dy / dist) * force;
+
+        e.source.vx += fx;
+        e.source.vy += fy;
+        e.target.vx -= fx;
+        e.target.vy -= fy;
+      }
+
+      // 3. Gravedad central e integración de velocidad
+      for (let i = 0; i < n; i++) {
+        const node = nodes[i];
+        if (state.draggingNode === node) {
+          node.vx = 0;
+          node.vy = 0;
+          continue;
+        }
+        node.vx -= node.x * centerGravity;
+        node.vy -= node.y * centerGravity;
+
+        node.vx *= damping;
+        node.vy *= damping;
+
+        // Limitar velocidad máxima para estabilidad
+        const speed = Math.sqrt(node.vx * node.vx + node.vy * node.vy);
+        if (speed > 18) {
+          node.vx = (node.vx / speed) * 18;
+          node.vy = (node.vy / speed) * 18;
+        }
+
+        node.x += node.vx;
+        node.y += node.vy;
+      }
+
+      // 4. Interpolación suave de la cámara
+      state.camera.x += (state.camera.targetX - state.camera.x) * 0.12;
+      state.camera.y += (state.camera.targetY - state.camera.y) * 0.12;
+      state.camera.zoom += (state.camera.targetZoom - state.camera.zoom) * 0.15;
+    }
+
+    /**
+     * =========================================================================
+     * 6. RENDERIZADO EN HTML5 CANVAS
+     * =========================================================================
+     */
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function worldToScreen(wx, wy) {
+      const cx = canvas.clientWidth / 2;
+      const cy = canvas.clientHeight / 2;
+      return {
+        x: (wx - state.camera.x) * state.camera.zoom + cx,
+        y: (wy - state.camera.y) * state.camera.zoom + cy
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      const cx = canvas.clientWidth / 2;
+      const cy = canvas.clientHeight / 2;
+      return {
+        x: (sx - cx) / state.camera.zoom + state.camera.x,
+        y: (sy - cy) / state.camera.zoom + state.camera.y
+      };
+    }
+
+    function drawGraph() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(state.camera.zoom, state.camera.zoom);
+      ctx.translate(-state.camera.x, -state.camera.y);
+
+      // Determinar foco activo (hover tiene prioridad sobre seleccionado para previsualizar)
+      const focusId = state.hoveredId || state.selectedId;
+      const connectedIds = new Set();
+      if (focusId) {
+        connectedIds.add(focusId);
+        state.edges.forEach(e => {
+          if (e.source.id === focusId) connectedIds.add(e.target.id);
+          if (e.target.id === focusId) connectedIds.add(e.source.id);
+        });
+      }
+
+      // 1. Dibujar Aristas (Conexiones)
+      for (let i = 0; i < state.edges.length; i++) {
+        const e = state.edges[i];
+        const isHighlighted = focusId && (e.source.id === focusId || e.target.id === focusId);
+        const isDimmed = focusId && !isHighlighted;
+
+        ctx.beginPath();
+        ctx.moveTo(e.source.x, e.source.y);
+        ctx.lineTo(e.target.x, e.target.y);
+
+        if (e.type === 'bike') {
+          ctx.strokeStyle = isDimmed
+            ? 'rgba(255, 102, 0, 0.08)'
+            : isHighlighted
+              ? 'rgba(255, 115, 20, 0.95)'
+              : 'rgba(255, 102, 0, 0.45)';
+          ctx.lineWidth = isHighlighted ? 2.8 : 1.8;
+          if (isHighlighted) {
+            ctx.shadowColor = '#FF6600';
+            ctx.shadowBlur = 10;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+        } else {
+          const hobbyThickness = Math.min(1 + e.sharedHobbies.length * 0.85, 4);
+          ctx.strokeStyle = isDimmed
+            ? 'rgba(148, 163, 184, 0.06)'
+            : isHighlighted
+              ? 'rgba(203, 213, 225, 0.85)'
+              : 'rgba(148, 163, 184, 0.30)';
+          ctx.lineWidth = isHighlighted ? hobbyThickness + 0.8 : hobbyThickness;
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // 2. Dibujar Nodos (Socios)
+      for (let i = 0; i < state.nodes.length; i++) {
+        const node = state.nodes[i];
+        const isSelected = node.id === state.selectedId;
+        const isHovered = node.id === state.hoveredId;
+        const isConnected = connectedIds.has(node.id);
+        const isDimmed = focusId && !isConnected;
+
+        const r = isSelected || isHovered ? node.radius + 3 : node.radius;
+        const familyColor = FAMILY_COLORS[node.member.family] || '#FF6600';
+
+        ctx.save();
+        ctx.globalAlpha = isDimmed ? 0.22 : 1;
+
+        // Halo luminoso exterior
+        if (isSelected || isHovered) {
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r + 8, 0, Math.PI * 2);
+          ctx.fillStyle = isSelected ? 'rgba(255, 102, 0, 0.25)' : 'rgba(255, 102, 0, 0.16)';
+          ctx.fill();
+        }
+
+        // Cuerpo principal del nodo
+        const grad = ctx.createRadialGradient(node.x - r * 0.3, node.y - r * 0.3, 2, node.x, node.y, r);
+        grad.addColorStop(0, '#2A2F3A');
+        grad.addColorStop(1, '#121418');
+
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Borde metálico / naranja
+        ctx.lineWidth = isSelected ? 3 : isHovered ? 2.5 : 2;
+        ctx.strokeStyle = isSelected || isHovered ? '#FF6600' : familyColor;
+        if (isSelected || isHovered) {
+          ctx.shadowColor = '#FF6600';
+          ctx.shadowBlur = 14;
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Iniciales del socio dentro del nodo
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `700 ${isSelected || isHovered ? 13 : 12}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(getInitials(node.member.name), node.x, node.y + 0.5);
+
+        // Etiqueta del apodo debajo del nodo
+        const label = node.member.nickname;
+        ctx.font = `${isSelected || isHovered ? '700 12px' : '600 11px'} Inter, sans-serif`;
+        const textWidth = ctx.measureText(label).width;
+        const padX = 7;
+        const boxY = node.y + r + 8;
+
+        ctx.fillStyle = isSelected ? '#FF6600' : 'rgba(15, 17, 21, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(node.x - textWidth / 2 - padX, boxY - 8, textWidth + padX * 2, 18, 6);
+        ctx.fill();
+
+        if (!isSelected) {
+          ctx.strokeStyle = 'rgba(42, 46, 55, 0.9)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isSelected ? '#FFFFFF' : '#E2E8F0';
+        ctx.fillText(label, node.x, boxY + 1);
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function animate() {
+      stepPhysics();
+      drawGraph();
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * =========================================================================
+     * 7. INTERACCIÓN CON RATÓN Y PANTALLA TÁCTIL EN EL CANVAS
+     * =========================================================================
+     */
+    function findNodeAtScreenPos(sx, sy) {
+      const world = screenToWorld(sx, sy);
+      for (let i = state.nodes.length - 1; i >= 0; i--) {
+        const node = state.nodes[i];
+        const dx = world.x - node.x;
+        const dy = world.y - node.y;
+        const hitRadius = node.radius + 6;
+        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+          return node;
+        }
+      }
+      return null;
+    }
+
+    function getCanvasCoords(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function handlePointerDown(evt) {
+      const pos = getCanvasCoords(evt);
+      state.pointerDownPos = pos;
+      state.lastPointerPos = pos;
+      state.movedDuringPointer = false;
+
+      const hit = findNodeAtScreenPos(pos.x, pos.y);
+      if (hit) {
+        state.draggingNode = hit;
+        canvas.style.cursor = 'grabbing';
+      } else {
+        state.isPanning = true;
+        canvas.style.cursor = 'grabbing';
+      }
+    }
+
+    function handlePointerMove(evt) {
+      const pos = getCanvasCoords(evt);
+      const dx = pos.x - state.lastPointerPos.x;
+      const dy = pos.y - state.lastPointerPos.y;
+
+      if (Math.hypot(pos.x - state.pointerDownPos.x, pos.y - state.pointerDownPos.y) > 4) {
+        state.movedDuringPointer = true;
+      }
+
+      if (state.draggingNode) {
+        const world = screenToWorld(pos.x, pos.y);
+        state.draggingNode.x = world.x;
+        state.draggingNode.y = world.y;
+      } else if (state.isPanning) {
+        state.camera.x -= dx / state.camera.zoom;
+        state.camera.y -= dy / state.camera.zoom;
+        state.camera.targetX = state.camera.x;
+        state.camera.targetY = state.camera.y;
+      } else {
+        const hit = findNodeAtScreenPos(pos.x, pos.y);
+        state.hoveredId = hit ? hit.id : null;
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+      }
+
+      state.lastPointerPos = pos;
+    }
+
+    function handlePointerUp() {
+      if (!state.movedDuringPointer) {
+        if (state.draggingNode) {
+          selectMember(state.draggingNode.id, false);
+        } else {
+          // Clic en el fondo vacío deselecciona
+          closeRightPanel();
+        }
+      }
+      state.draggingNode = null;
+      state.isPanning = false;
+      canvas.style.cursor = state.hoveredId ? 'pointer' : 'grab';
+    }
+
+    canvas.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) handlePointerDown(e);
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) handlePointerMove(e);
+    }, { passive: true });
+    canvas.addEventListener('touchend', handlePointerUp);
+
+    // Zoom con rueda del ratón
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.camera.targetZoom = Math.min(Math.max(state.camera.targetZoom * factor, 0.35), 2.5);
+    }, { passive: false });
+
+    /**
+     * =========================================================================
+     * 8. FICHA DETALLADA DEL SOCIO Y AFINIDADES
+     * =========================================================================
+     */
+    function selectMember(memberId, centerCamera = true) {
+      const node = state.nodes.find(n => n.id === memberId);
+      if (!node) return;
+
+      state.selectedId = memberId;
+      if (centerCamera) {
+        state.camera.targetX = node.x;
+        state.camera.targetY = node.y;
+        state.camera.targetZoom = Math.max(state.camera.targetZoom, 1.05);
+      }
+
+      renderMemberDetail(node.member);
+      rightPanel.classList.remove('translate-x-full');
+    }
+
+    function closeRightPanel() {
+      state.selectedId = null;
+      rightPanel.classList.add('translate-x-full');
+    }
+
+    function renderMemberDetail(member) {
+      const familyColor = FAMILY_COLORS[member.family] || '#FF6600';
+
+      // Calcular afinidades con el resto de socios visibles
+      const affinities = state.nodes
+        .filter(n => n.id !== member.id)
+        .map(n => {
+          const other = n.member;
+          const sameFamily = other.family === member.family;
+          const sharedHobbies = other.hobbies.filter(h => member.hobbies.includes(h));
+          const score = (sameFamily ? 3 : 0) + sharedHobbies.length;
+          return { other, sameFamily, sharedHobbies, score };
+        })
+        .filter(a => a.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      memberDetailContent.innerHTML = `
+        <!-- Perfil principal -->
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-harley-bg border-2 flex items-center justify-center text-xl font-extrabold text-white shrink-0 shadow-lg" style="border-color: ${familyColor}; box-shadow: 0 0 18px ${familyColor}33;">
+            ${getInitials(member.name)}
+          </div>
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-harley-orange/15 border border-harley-orange/30 text-harley-orange text-[11px] font-bold uppercase tracking-wider mb-1">
+              "${member.nickname}"
+            </div>
+            <h2 class="text-lg font-extrabold text-white truncate">${member.name}</h2>
+            <p class="text-xs text-slate-400">${member.age} años • ${member.city}</p>
+          </div>
+        </div>
+
+        <!-- Tarjeta de su Harley -->
+        <div class="bg-gradient-to-br from-harley-card to-[#121419] border border-harley-border rounded-xl p-4 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-harley-orange/5 rounded-bl-full pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Máquina en el Garaje</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background-color: ${familyColor}22; border: 1px solid ${familyColor}66; color: ${familyColor};">
+              ${member.family}
+            </span>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-base font-extrabold text-white">Harley-Davidson ${member.model}</p>
+              <p class="text-xs text-slate-400 mt-0.5">Año ${member.year}</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-harley-panel border border-harley-border flex items-center justify-center text-harley-orange">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="5.5" cy="17.5" r="3.5" />
+                <circle cx="18.5" cy="17.5" r="3.5" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h3l2 5h-5l-3 6H9l2-5H7l2-4h6z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bio motera -->
+        <div>
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Bio Motera</h3>
+          <p class="text-sm text-slate-300 leading-relaxed bg-harley-card/50 border border-harley-border/70 rounded-xl p-3">
+            "${member.bio || 'Listo para rodar con el club.'}"
+          </p>
+        </div>
+
+        <!-- Aficiones (clicables para filtrar) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Aficiones</h3>
+            <span class="text-[10px] text-slate-500">Clic para filtrar</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${member.hobbies.map(h => `
+              <button onclick="quickFilterByHobby('${h}')" class="px-2.5 py-1 rounded-lg bg-harley-card hover:bg-harley-orange/20 border border-harley-border hover:border-harley-orange text-xs font-medium text-slate-200 hover:text-harley-orange transition">
+                ${h}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Afinidades en el Club -->
+        <div>
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+            Afinidades en el Club (${affinities.length})
+          </h3>
+          <div class="space-y-2">
+            ${affinities.length === 0 ? `
+              <p class="text-xs text-slate-500 italic">No comparte conexiones con los socios visibles actualmente.</p>
+            ` : affinities.map(({ other, sameFamily, sharedHobbies }) => `
+              <button onclick="selectMember(${other.id}, true)" class="w-full text-left bg-harley-card hover:bg-[#22262F] border border-harley-border hover:border-harley-orange/60 rounded-xl p-3 transition group">
+                <div class="flex items-center justify-between mb-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-7 h-7 rounded-lg bg-harley-panel border border-harley-border flex items-center justify-center text-[11px] font-bold text-white shrink-0">
+                      ${getInitials(other.name)}
+                    </span>
+                    <div class="truncate">
+                      <span class="text-xs font-bold text-white group-hover:text-harley-orange transition">${other.nickname}</span>
+                      <span class="text-[11px] text-slate-400 ml-1">(${other.name.split(' ')[0]})</span>
+                    </div>
+                  </div>
+                  <svg class="w-4 h-4 text-slate-500 group-hover:text-harley-orange shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  ${sameFamily ? `
+                    <span class="px-2 py-0.5 rounded bg-harley-orange/15 text-harley-orange text-[10px] font-semibold border border-harley-orange/30">
+                      Misma familia: ${other.family}
+                    </span>
+                  ` : ''}
+                  ${sharedHobbies.length > 0 ? `
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-medium border border-slate-700">
+                      ${sharedHobbies.join(', ')}
+                    </span>
+                  ` : ''}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Expuesto globalmente para los botones generados en la ficha
+    window.selectMember = selectMember;
+    window.quickFilterByHobby = function(hobby) {
+      state.filters.hobbies.clear();
+      state.filters.hobbies.add(hobby);
+      renderFilterChips();
+      rebuildGraph();
+      showToast(`Filtrado por afición: ${hobby}`);
+    };
+
+    /**
+     * =========================================================================
+     * 9. RENDERIZADO Y EVENTOS DE FILTROS, CONTROLES Y MODAL
+     * =========================================================================
+     */
+    function renderFilterChips() {
+      familyChipsEl.innerHTML = FAMILIES.map(fam => {
+        const active = state.filters.families.has(fam);
+        return `
+          <button data-family="${fam}" class="chip-family px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+            active
+              ? 'bg-harley-orange text-white border-harley-orange shadow-[0_0_10px_rgba(255,102,0,0.35)]'
+              : 'bg-harley-card text-slate-300 border-harley-border hover:border-slate-500'
+          }">${fam}</button>
+        `;
+      }).join('');
+
+      hobbyChipsEl.innerHTML = HOBBIES.map(hobby => {
+        const active = state.filters.hobbies.has(hobby);
+        return `
+          <button data-hobby="${hobby}" class="chip-hobby px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+            active
+              ? 'bg-slate-200 text-slate-950 border-white font-semibold'
+              : 'bg-harley-card text-slate-300 border-harley-border hover:border-slate-500'
+          }">${hobby}</button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.chip-family').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fam = btn.dataset.family;
+          if (state.filters.families.has(fam)) state.filters.families.delete(fam);
+          else state.filters.families.add(fam);
+          renderFilterChips();
+          rebuildGraph();
+        });
+      });
+
+      document.querySelectorAll('.chip-hobby').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const hobby = btn.dataset.hobby;
+          if (state.filters.hobbies.has(hobby)) state.filters.hobbies.delete(hobby);
+          else state.filters.hobbies.add(hobby);
+          renderFilterChips();
+          rebuildGraph();
+        });
+      });
+    }
+
+    function clearAllFilters() {
+      state.filters.search = '';
+      state.filters.families.clear();
+      state.filters.hobbies.clear();
+      state.filters.ageRange = 'all';
+      searchInput.value = '';
+      updateAgeButtonsUI();
+      renderFilterChips();
+      rebuildGraph();
+      centerView();
+    }
+
+    function updateAgeButtonsUI() {
+      ageButtons.forEach(btn => {
+        const active = btn.dataset.age === state.filters.ageRange;
+        btn.className = `age-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition ${
+          active
+            ? 'bg-harley-orange text-white border-harley-orange'
+            : 'bg-harley-card text-slate-300 border-harley-border hover:border-slate-500'
+        }`;
+      });
+    }
+
+    function centerView() {
+      state.camera.targetX = 0;
+      state.camera.targetY = 0;
+      state.camera.targetZoom = window.innerWidth < 640 ? 0.72 : 0.95;
+    }
+
+    function showToast(msg) {
+      toastMessageEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toastEl.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    // Eventos de búsqueda y filtros
+    searchInput.addEventListener('input', (e) => {
+      state.filters.search = e.target.value;
+      rebuildGraph();
+    });
+
+    ageButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filters.ageRange = btn.dataset.age;
+        updateAgeButtonsUI();
+        rebuildGraph();
+      });
+    });
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.connectionMode = btn.dataset.mode;
+        modeButtons.forEach(b => {
+          const active = b.dataset.mode === state.connectionMode;
+          b.className = `mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            active ? 'bg-harley-orange text-white shadow' : 'text-slate-300 hover:text-white'
+          }`;
+        });
+        rebuildGraph();
+      });
+    });
+
+    document.getElementById('btnClearFilters').addEventListener('click', clearAllFilters);
+    document.getElementById('btnEmptyReset').addEventListener('click', clearAllFilters);
+    document.getElementById('btnCloseRightPanel').addEventListener('click', closeRightPanel);
+
+    // Controles de zoom
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      state.camera.targetZoom = Math.min(state.camera.targetZoom * 1.25, 2.5);
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      state.camera.targetZoom = Math.max(state.camera.targetZoom * 0.8, 0.35);
+    });
+    document.getElementById('btnCenterGraph').addEventListener('click', centerView);
+
+    // Drawer móvil izquierdo
+    function openLeftPanel() {
+      leftPanel.classList.remove('-translate-x-full');
+      mobileBackdrop.classList.remove('hidden');
+    }
+    function closeLeftPanel() {
+      leftPanel.classList.add('-translate-x-full');
+      mobileBackdrop.classList.add('hidden');
+    }
+    document.getElementById('btnToggleLeftPanel').addEventListener('click', openLeftPanel);
+    document.getElementById('btnCloseLeftPanel').addEventListener('click', closeLeftPanel);
+    mobileBackdrop.addEventListener('click', closeLeftPanel);
+
+    // Modal Añadir Socio
+    function renderModalHobbies() {
+      modalHobbySelector.innerHTML = HOBBIES.map(h => `
+        <label class="cursor-pointer">
+          <input type="checkbox" name="hobbies" value="${h}" class="peer sr-only" />
+          <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-medium border border-harley-border bg-harley-card text-slate-300 peer-checked:bg-harley-orange peer-checked:text-white peer-checked:border-harley-orange transition">
+            ${h}
+          </span>
+        </label>
+      `).join('');
+    }
+
+    function openAddModal() {
+      addMemberForm.reset();
+      formError.classList.add('hidden');
+      renderModalHobbies();
+      addMemberModal.classList.remove('hidden');
+      addMemberModal.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      addMemberModal.classList.add('hidden');
+      addMemberModal.classList.remove('flex');
+    }
+
+    document.getElementById('btnOpenAddModalTop').addEventListener('click', openAddModal);
+    document.getElementById('btnCloseModal').addEventListener('click', closeAddModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeAddModal);
+
+    addMemberForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(addMemberForm);
+      const selectedHobbies = fd.getAll('hobbies');
+
+      if (selectedHobbies.length === 0) {
+        formError.textContent = 'Selecciona al menos una afición para conectar al socio en la red.';
+        formError.classList.remove('hidden');
+        return;
+      }
+
+      const newMember = {
+        id: state.nextId++,
+        name: fd.get('name').trim(),
+        nickname: fd.get('nickname').trim(),
+        age: parseInt(fd.get('age'), 10) || 35,
+        city: fd.get('city').trim(),
+        family: fd.get('family'),
+        model: fd.get('model').trim(),
+        year: parseInt(fd.get('year'), 10) || 2023,
+        hobbies: selectedHobbies,
+        bio: fd.get('bio').trim() || 'Nuevo miembro listo para quemar rueda con el club.'
+      };
+
+      state.members.push(newMember);
+      closeAddModal();
+      clearAllFilters();
+      selectMember(newMember.id, true);
+      showToast(`¡${newMember.nickname} se ha unido a la red del club!`);
+    });
+
+    /**
+     * =========================================================================
+     * 10. ARRANQUE DE LA APLICACIÓN
+     * =========================================================================
+     */
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      renderFilterChips();
+      rebuildGraph();
+      centerView();
+      animate();
+    };
+  </script>
+</body>
+</html>
